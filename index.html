@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مختبر map التفاعلي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a playful treasure-route for junior programmers; short, kind, exact.
+   IDEA: a survey map — each problem is a station on a route; keys lead to values like places on a legend.
+   PICTURE: the route across the sea band with five pins that fill with stars, then the code bench below.
+   COLOUR and TYPE: sea, land, contour brown, ink, route magenta; Readex Pro titles, IBM Plex Sans Arabic body, JetBrains Mono code.
+   LAYOUT: route band on top; problem | code bench | parts tray; stacks on phones with the tray pinned at the bottom. */
+:root{color-scheme:light dark;
+  --sea:light-dark(#bfe3ee,#16323f);--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e8f0f3);--soft:light-dark(#4f6370,#9fb3bd);
+  --line:light-dark(#dfe3d6,#22404e);--card:light-dark(#f2f3e6,#12262f);--brown:light-dark(#a8551b,#e29a62);--route:#d6127e;
+  --good:#2f9e64;--bad:#e5484d;--badBg:light-dark(#fdecec,#2a1415);--goodBg:light-dark(#eafbf1,#10261b);
+  --code:#13242e;--codeInk:#e6eef1}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.tt{font-family:"Readex Pro","IBM Plex Sans Arabic",sans-serif}
+code,pre,.chip,.slot{font-family:"JetBrains Mono",ui-monospace,monospace}
+code{background:var(--card);border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:.92em;unicode-bidi:isolate}
+.top{background:var(--sea);color:light-dark(#13242e,#e8f0f3);padding:clamp(18px,3vw,32px) max(5vw,16px) 8px;position:relative;overflow:hidden}
+.top h1{margin:0;font-size:clamp(30px,4.4vw,46px);line-height:1.05;font-weight:700;text-wrap:balance}
+.top p{margin:8px 0 0;max-width:70ch}
+.hud{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:12px;font-size:15px}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border-radius:30px;padding:4px 12px;font-weight:600;color:var(--ink)}
+.pill b{font-family:"JetBrains Mono",monospace;font-size:17px;color:var(--route)}
+.lk{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;min-height:32px}
+.rwrap{overflow-x:auto;margin:6px calc(-1*max(5vw,16px)) 0;padding:0 max(5vw,16px)}
+.route{display:block;width:100%;min-width:680px;height:auto}
+.pin{cursor:pointer}
+.pin:focus-visible{outline:none}.pin:focus-visible circle.ring{stroke:var(--route);stroke-width:4}
+.lab{display:grid;gap:22px;padding:24px max(5vw,16px) 40px;max-width:1400px;margin:0 auto;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.55fr) minmax(0,.95fr);align-items:start}
+h2{font-size:24px;line-height:1.2;margin:0 0 4px}
+h3{font-size:16px;margin:18px 0 6px}
+.src{color:var(--soft);font-size:14px}
+.prob p{margin:8px 0}.prob ul{margin:0;padding-inline-start:20px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:start;vertical-align:top}
+th{background:var(--card);font-weight:600}
+td pre{margin:0;white-space:pre-wrap;word-break:break-all;font-size:14px}
+.bench{position:sticky;top:12px}
+.meter{display:flex;align-items:center;gap:12px;margin-bottom:10px;font-size:15px;flex-wrap:wrap}
+.bar{flex:1;min-width:80px;height:8px;border-radius:9px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--route);transition:width .35s}
+.combo{font-weight:700;color:var(--route);min-width:90px}
+.panel{background:var(--code);color:var(--codeInk);border-radius:14px;box-shadow:0 14px 30px -18px rgba(0,0,0,.6)}
+.panel .bar2{display:flex;gap:6px;padding:12px 16px;border-bottom:1px solid #22404e;align-items:center}
+.panel .bar2 b{width:10px;height:10px;border-radius:50%;background:#2a4756}
+.panel .bar2 span{margin-inline-start:auto;font:12px "JetBrains Mono",monospace;color:#8fb0bf;direction:ltr}
+.panel pre{margin:0;padding:16px 18px 20px;overflow-x:auto;font-size:15px;line-height:2.05;direction:ltr;text-align:left}
+.kw{color:#8fd3ec}.pp{color:#86a0ad}.str{color:#f3d98b}
+.slot{display:inline-block;vertical-align:middle;min-width:88px;height:32px;margin:0 2px;padding:0 10px;border:2px dashed #bfe3ee;border-radius:8px;
+  background:rgba(191,227,238,.08);color:#bfe3ee;font:700 14px "JetBrains Mono",monospace;cursor:pointer;line-height:28px;text-align:center}
+.slot.hover,.slot:hover{background:rgba(191,227,238,.24)}
+.slot.armed{animation:pulse 1.2s infinite}
+.slot.fill{min-width:0;border:2px solid #bfe3ee;background:#bfe3ee;color:#13242e;cursor:default;animation:pop .35s}
+.slot.badx{border-color:var(--bad);background:rgba(229,72,77,.2);color:#ffb3b5;animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+@keyframes pop{50%{transform:scale(1.08)}}
+@keyframes pulse{50%{background:rgba(191,227,238,.28)}}
+@keyframes rise{0%{opacity:0;transform:translateY(6px)}100%{opacity:1;transform:none}}
+.side{position:sticky;top:12px;display:grid;gap:14px}
+.tray{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--card)}
+.tray h3{margin:0 0 4px}
+.tray .note{margin:0 0 10px;color:var(--soft);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 12px;min-height:44px;font-size:15px;font-weight:700;
+  cursor:grab;touch-action:none;user-select:none;direction:ltr;box-shadow:0 3px 0 var(--line)}
+.chip.sel{background:var(--ink);color:var(--bg)}
+.chip.used{display:none}
+.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;border:2px solid #13242e;background:#bfe3ee;color:#13242e;border-radius:10px;
+  padding:8px 12px;font:700 15px "JetBrains Mono",monospace;box-shadow:0 12px 24px -8px rgba(0,0,0,.45);direction:ltr}
+.fb{border-radius:14px;padding:14px 16px;border:1px solid var(--line);min-height:96px;animation:rise .25s}
+.fb .t{font-weight:700;font-size:17px;display:flex;align-items:center;gap:8px}
+.fb .ic{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font-size:14px;flex:none}
+.fb .pts{margin-inline-start:auto;font:700 14px "JetBrains Mono",monospace}
+.fb.ok{background:var(--goodBg);border-color:var(--good)}.fb.ok .ic{background:var(--good);color:#fff}.fb.ok .pts{color:var(--good)}
+.fb.bad{background:var(--badBg);border-color:var(--bad)}.fb.bad .ic{background:var(--bad);color:#fff}.fb.bad .pts{color:var(--bad)}
+.fb.info .ic{background:var(--ink);color:var(--bg)}
+.fb p{margin:6px 0 0}
+.log{list-style:none;margin:0;padding:0;font-size:14px;color:var(--soft)}
+.log li{padding:6px 0;border-top:1px solid var(--line);display:flex;gap:8px}
+.log li b{flex:none}.log .y{color:var(--good)}.log .n{color:var(--bad)}
+.quiz,.done{display:none;margin-top:16px;border-radius:14px;padding:16px 18px;animation:rise .3s}
+.quiz.show,.done.show{display:block}
+.quiz{border:2px solid var(--route);background:light-dark(#fff4fa,#2a1020)}
+.quiz h3,.done h3{margin:0 0 6px;font-size:20px}
+.quiz pre{margin:6px 0 10px;background:var(--code);color:var(--codeInk);border-radius:8px;padding:8px 12px;direction:ltr;text-align:left;font-size:14px}
+.qopts{display:grid;gap:8px}
+.qopt{text-align:left;direction:ltr;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 12px;min-height:44px;
+  font:600 14px/1.5 "JetBrains Mono",monospace;cursor:pointer;white-space:pre-wrap}
+.qopt:hover{border-color:var(--route)}
+.qopt.right{border-color:var(--good);background:var(--goodBg)}.qopt.wrong{border-color:var(--bad);background:var(--badBg)}
+.qopt:disabled{cursor:default}
+.done{border:2px solid var(--good);background:var(--goodBg)}
+.stars{font-size:30px;letter-spacing:4px;color:#e0a100;line-height:1}
+.stars .off{color:var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);font:600 15px "IBM Plex Sans Arabic",sans-serif;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.repst{font-size:14px;color:var(--soft);margin-top:8px}
+.tab:focus-visible,.chip:focus-visible,.slot:focus-visible,.btn:focus-visible,.qopt:focus-visible,.lk:focus-visible{outline:3px solid var(--route);outline-offset:2px}
+.modal{position:fixed;inset:0;z-index:80;background:rgba(13,28,36,.6);display:grid;place-items:center;padding:16px}
+.modal[hidden]{display:none}
+.mcard{width:min(460px,100%);background:var(--bg);color:var(--ink);border-radius:16px;padding:26px 24px;box-shadow:0 30px 60px -20px rgba(0,0,0,.5);border-top:8px solid var(--route)}
+.mcard h2{margin:0 0 6px;font-size:26px}
+.mcard p{margin:0 0 14px;color:var(--soft)}
+.mcard label{display:block;font-weight:600;margin-bottom:6px}
+.mcard input{width:100%;min-height:48px;font:16px "IBM Plex Sans Arabic",sans-serif;padding:0 14px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.mcard input:focus{outline:none;border-color:var(--route)}
+.mcard .err{color:var(--bad);min-height:22px;margin:6px 0 8px;font-size:14px}
+.mcard .btn{width:100%}
+.mcard ul{margin:0 0 14px;padding-inline-start:20px;color:var(--soft);font-size:14px}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:70}
+.guide{border-top:1px solid var(--line);padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1400px;margin:0 auto}
+.guide>h2{font-size:clamp(26px,3.2vw,36px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
+.guide>.lead{margin:0 0 22px;color:var(--soft);max-width:72ch}
+.gcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px)}
+.guide h3{font-size:20px;margin:0 0 10px}
+.block{margin-top:30px}
+.tech{list-style:none;margin:0;padding:0;counter-reset:t}
+.tech li{counter-increment:t;padding:12px 0;border-top:1px solid var(--line)}
+.tech li:first-child{border-top:0;padding-top:0}
+.tech b{display:block;font-size:17px}.tech b::before{content:counter(t) ". "}
+.tech p{margin:2px 0 8px}
+.tech pre,.mini{margin:0;background:var(--code);color:var(--codeInk);border-radius:10px;padding:10px 14px;font-size:14px;line-height:1.7;direction:ltr;text-align:left;overflow-x:auto}
+.rules{margin:0;padding-inline-start:22px}.rules li{margin-bottom:8px}
+.foot{background:var(--sea);text-align:center;padding:22px 16px}
+.foot b{display:block;font-size:20px}.foot span{font-size:15px;opacity:.8}
+#stage{position:fixed;left:-12000px;top:0;width:794px;pointer-events:none}
+#printArea{display:none}
+.rep{width:794px;background:#fff;color:#13242e;padding:42px 48px 36px;font:15px/1.65 "IBM Plex Sans Arabic",Arial,sans-serif;direction:rtl}
+.rep .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #13242e;padding-bottom:12px;margin-bottom:16px}
+.rep .hd h1{margin:0;font-size:26px;line-height:1.15}
+.rep .hd .sub{font-size:14px;color:#555}
+.rep .tag{background:#bfe3ee;padding:4px 12px;border-radius:20px;font-weight:700;font-size:14px}
+.rep .meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin-bottom:16px;font-size:15px}
+.rep .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px}
+.rep .st{border:1.5px solid #d6dccf;border-radius:10px;padding:8px 10px}
+.rep .st span{display:block;font-size:12.5px;color:#555}
+.rep .st b{font-size:22px;line-height:1.2}
+.rep .stars{font-size:22px;letter-spacing:2px}
+.rep .grade{border-radius:12px;padding:12px 16px;margin-bottom:18px;border:2px solid}
+.rep .grade b{font-size:18px;display:block}
+.rep .g0{background:#eafbf1;border-color:#2f9e64}.rep .g1{background:#f1f8ea;border-color:#79a83b}.rep .g2{background:#fff8e6;border-color:#d39b1c}.rep .g3{background:#fdecec;border-color:#e5484d}
+.rep h2{font-size:18px;margin:18px 0 8px;padding-bottom:4px;border-bottom:1px solid #d6dccf}
+.rep table{width:100%;border-collapse:collapse;font-size:14px}
+.rep th,.rep td{border:1px solid #cfd6cc;padding:6px 8px;text-align:right;vertical-align:top}
+.rep th{background:#f2f3e6}.rep td.c{text-align:center}
+.rep code{font-family:"JetBrains Mono",Consolas,monospace;background:#f2f3e6;border:1px solid #dfe3d6;border-radius:4px;padding:0 4px;font-size:13px;unicode-bidi:isolate;direction:ltr}
+.rep .li{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}
+.rep .n{flex:none;width:24px;height:24px;border-radius:50%;background:#13242e;color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:24px;margin-top:2px}
+.rep .n.dot{width:8px;height:8px;margin:9px 8px 0;background:#d6127e}
+.rep .msg{color:#3d4b53}
+.rep .wr{color:#b4232a;font-weight:700}
+.rep pre{direction:ltr;text-align:left;background:#f6f7ef;border:1px solid #dfe3d6;border-radius:8px;padding:10px 14px;font:13px/1.6 "JetBrains Mono",Consolas,monospace;margin:0;white-space:pre}
+.rep pre mark{background:#bfe3ee;color:#13242e;font-weight:700;border-radius:3px;padding:0 2px}
+.rep .none{color:#2f7d55;font-weight:600}
+.rep .ft{margin-top:22px;border-top:2px solid #13242e;padding-top:10px;text-align:center}
+.rep .ft b{display:block;font-size:17px}
+@media print{body.printing>*:not(#printArea){display:none!important}body.printing #printArea{display:block}body.printing .rep{width:auto;padding:0;break-after:page}}
+@media (max-width:1100px){.lab{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}.prob{grid-column:1/-1}}
+@media (max-width:900px){.gcols{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){
+  .lab{grid-template-columns:minmax(0,1fr);padding-bottom:12px}
+  .bench{position:static}
+  .side{position:sticky;bottom:0;top:auto;z-index:5;background:var(--bg);margin:0 calc(-1*max(5vw,16px));padding:10px max(5vw,16px);border-top:1px solid var(--line);box-shadow:0 -10px 24px -16px rgba(0,0,0,.4)}
+  .tray{padding:10px;border:0;background:transparent}.tray .note,.log,.tray h3{display:none}
+  .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.chip{flex:none}
+  .fb{min-height:0;padding:10px 12px}.fb p{font-size:14px}
+  .panel pre{font-size:13.5px}.slot{min-width:70px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="modal" id="nameBox" role="dialog" aria-modal="true" aria-labelledby="nmT" hidden>
+  <form class="mcard" id="nameForm" novalidate>
+    <h2 id="nmT">رحلة الخرائط map تبدأ هنا</h2>
+    <p>أمامك خمس محطات، وفي كل محطة كود ناقص تكمله.</p>
+    <ul>
+      <li>كل إجابة صحيحة +10 نقاط، وكل خطأ −3.</li>
+      <li>ثلاث إجابات صحيحة متتالية تفتح سلسلة تضيف نقاطًا إضافية.</li>
+      <li>بعد إكمال الكود: توقّع مخرج البرنامج لتكسب +20.</li>
+      <li>بعد كل محطة يصدر لك تقرير PDF.</li>
+    </ul>
+    <label for="nm">اسم الطالب</label>
+    <input id="nm" autocomplete="name" maxlength="60">
+    <p class="err" id="nmErr" aria-live="polite"></p>
+    <button class="btn" type="submit">ابدأ الرحلة</button>
+  </form>
+</div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<header class="top">
+  <h1>مختبر map التفاعلي</h1>
+  <p>اسحب القطعة المناسبة إلى كل فراغ في الكود. بعد كل محاولة تعرف هل أصبت ولماذا. أكمل المحطات الخمس واجمع النجوم.</p>
+  <div class="hud" id="hud"></div>
+  <div class="rwrap"><svg class="route" id="route" viewBox="0 0 1000 150" role="group" aria-label="محطات الرحلة"></svg></div>
+</header>
+
+<main class="lab">
+  <section class="prob" id="prob" aria-live="polite"></section>
+  <section class="bench">
+    <div class="meter"><span id="cnt"></span><div class="bar"><i id="barI"></i></div><span class="combo" id="combo"></span><span id="clock"></span></div>
+    <div class="panel"><div class="bar2"><b></b><b></b><b></b><span id="fname"></span></div><pre id="code"></pre></div>
+    <div class="quiz" id="quiz"></div>
+    <div class="done" id="done"></div>
+  </section>
+  <aside class="side">
+    <div class="tray">
+      <h3>صندوق القطع</h3>
+      <p class="note">اسحب القطعة إلى الفراغ، أو اضغطها ثم اضغط الفراغ. بعض القطع خاطئة عمدًا.</p>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="fb info" id="fb" aria-live="assertive"></div>
+    <ul class="log" id="log"></ul>
+  </aside>
+</main>
+
+<section class="guide" id="guide">
+  <h2>مرجع map السريع: متى تستخدمها وكيف</h2>
+  <p class="lead">map تربط كل مفتاح بقيمة، مثل دفتر أسماء بجانب كل اسم رقمه. المفاتيح لا تتكرر، وتُرتَّب تصاعديًا تلقائيًا.</p>
+  <div class="gcols">
+    <div>
+      <h3>الأوامر الأساسية</h3>
+      <table>
+        <thead><tr><th>الأمر</th><th>ماذا يفعل</th></tr></thead>
+        <tbody>
+          <tr><td><code dir="ltr">map&lt;string, int&gt; m;</code></td><td>ينشئ map مفاتيحها نصوص وقيمها أعداد</td></tr>
+          <tr><td><code dir="ltr">m[k] = v;</code></td><td>يضيف المفتاح k بالقيمة v، أو يغيّر قيمته إن كان موجودًا</td></tr>
+          <tr><td><code dir="ltr">m[k]++;</code></td><td>يزيد عدّاد k بواحد. إن لم يكن موجودًا يُنشأ بقيمة 0 ثم يزيد</td></tr>
+          <tr><td><code dir="ltr">m.count(k)</code></td><td>هل المفتاح موجود؟ يعطي 1 أو 0، ولا يُنشئ شيئًا</td></tr>
+          <tr><td><code dir="ltr">m.erase(k)</code></td><td>يحذف المفتاح وقيمته</td></tr>
+          <tr><td><code dir="ltr">m.size()</code></td><td>عدد المفاتيح المختلفة</td></tr>
+          <tr><td><code dir="ltr">m.empty()</code> / <code dir="ltr">m.clear()</code></td><td>هل هي فارغة؟ / تفريغها</td></tr>
+          <tr><td><code dir="ltr">p.first</code> / <code dir="ltr">p.second</code></td><td>عند المرور عليها: first المفتاح، second القيمة</td></tr>
+        </tbody>
+      </table>
+
+      <div class="block">
+        <h3>كيف تلتقط مسألة map من نص السؤال</h3>
+        <table>
+          <thead><tr><th>إذا وجدت في المسألة</th><th>فكّر في</th></tr></thead>
+          <tbody>
+            <tr><td>«كم مرة ظهر كل…؟»، «تكرار كل كلمة»</td><td>عدّاد: <code dir="ltr">m[x]++</code></td></tr>
+            <tr><td>«الأكثر تكرارًا»، «الفائز بأكثر الأصوات أو الأهداف»</td><td>عدّاد ثم البحث عن أكبر <code dir="ltr">second</code></td></tr>
+            <tr><td>«هل ظهر هذا الاسم من قبل؟»</td><td><code dir="ltr">m.count(x)</code></td></tr>
+            <tr><td>«لكل اسم رقم، أو درجة، أو سعر»</td><td>ربط مفتاح بقيمة: <code dir="ltr">m[name] = value</code></td></tr>
+            <tr><td>«أين ظهر هذا العدد؟»، «موقعه»</td><td>المفتاح هو العدد، والقيمة موقعه</td></tr>
+            <tr><td>«اطبعها مرتبة»</td><td>map تُرتّب المفاتيح تلقائيًا</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="block">
+        <h3>تعليمات مهمة</h3>
+        <ol class="rules">
+          <li><strong>اختر نوع المفتاح والقيمة من القيود:</strong> اسم ← <code dir="ltr">string</code>، حرف ← <code dir="ltr">char</code>، عدد ← <code dir="ltr">int</code>.</li>
+          <li><strong>قراءة مفتاح غير موجود بـ <code dir="ltr">[]</code> تُنشئه بقيمة 0،</strong> فيزيد <code dir="ltr">size()</code>. للسؤال فقط استخدم <code dir="ltr">count</code>.</li>
+          <li><strong>المفتاح لا يتكرر،</strong> فإسناد قيمة لمفتاح موجود يغيّر قيمته ولا يضيف مفتاحًا جديدًا.</li>
+          <li><strong>لا تخلط:</strong> <code dir="ltr">first</code> المفتاح، و<code dir="ltr">second</code> القيمة.</li>
+          <li><strong>set أم map؟</strong> إذا احتجت «هل موجود؟» فقط فـ set تكفي. إذا احتجت معلومة مع كل عنصر، مثل عدد أو موقع، فهذه map.</li>
+          <li><strong><code dir="ltr">unordered_map</code></strong> أسرع في المتوسط، لكنها لا تحفظ ترتيب المفاتيح.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div>
+      <h3>تقنيات الحل</h3>
+      <ol class="tech">
+        <li><b>عدّاد التكرار</b><p>زد قيمة كل عنصر كلما ظهر، ثم اطبع المفاتيح مع قيمها مرتبة.</p>
+<pre>for (int i = 0; i &lt; n; i++) {
+    cin &gt;&gt; x;
+    cnt[x]++;
+}
+for (auto p : cnt)
+    cout &lt;&lt; p.first &lt;&lt; " " &lt;&lt; p.second;</pre></li>
+        <li><b>هل ظهر من قبل؟</b><p>اسأل بـ count قبل أن تسجّل العنصر.</p>
+<pre>if (seen.count(name) == 1) cout &lt;&lt; "YES";
+else cout &lt;&lt; "NO";
+seen[name] = 1;</pre></li>
+        <li><b>الأكثر تكرارًا</b><p>بعد العدّ، مرّ على map واحفظ صاحب أكبر قيمة.</p>
+<pre>for (auto p : cnt)
+    if (p.second &gt; best) {
+        best = p.second;
+        winner = p.first;
+    }</pre></li>
+        <li><b>رقم التكرار مع الاسم</b><p>العدّاد نفسه يخبرك كم مرة ظهر الاسم قبل الآن.</p>
+<pre>if (cnt[name] == 0) cout &lt;&lt; "OK";
+else cout &lt;&lt; name &lt;&lt; cnt[name];
+cnt[name]++;</pre></li>
+        <li><b>ابحث عن المكمّل</b><p>احفظ كل عدد مع موقعه، واسأل: هل المكمّل <code dir="ltr">x - a</code> ظهر قبل؟</p>
+<pre>if (pos.count(x - a) == 1)
+    cout &lt;&lt; pos[x - a] &lt;&lt; " " &lt;&lt; i;
+pos[a] = i;</pre></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<div id="stage" aria-hidden="true"></div>
+<div id="printArea"></div>
+<footer class="foot"><b>المدرب: محمد مجممي</b><span>معلوماتية - 1</span></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+const INC = ["#include <iostream>", "#include <map>", "#include <string>", "using namespace std;", ""];
+const P = [
+ { title:"عدّاد الحروف", src:"تمهيدية · من مثال درس نسمو",
+   text:"اكتب برنامجًا يقرأ كلمة، ويطبع كل حرف ظهر فيها مع عدد مرات ظهوره، مرتبة أبجديًا، كل حرف في سطر.",
+   cons:["الكلمة حروفها إنجليزية صغيرة فقط.","طول الكلمة من 1 إلى 100 حرف."],
+   ex:[["banana","a 3\nb 1\nn 2"]],
+   code:[...INC,"int main() {","    string s;","    cin >> s;","    {1}<char, int> cnt;","    for (int i = 0; i < s.size(); i++) {","        cnt[s[i]]{2};","    }","    for (auto p : cnt) {","        cout << p.{3} << \" \" << p.{4} << endl;","    }","    return 0;","}"],
+   blanks:{
+    1:{ans:["map"],ok:"`map` تربط كل حرف (المفتاح) بعدد مرات ظهوره (القيمة).",hint:"نحتاج حاوية تحفظ لكل حرف رقمًا.",
+       wrong:{set:"`set` تحفظ الحرف فقط بلا عدد. نحتاج مفتاحًا ومعه قيمة.",vector:"`vector` لا يربط الحرف بعدده بالمفتاح، ونحتاج مفتاحًا وقيمة."}},
+    2:{ans:["++"],ok:"`cnt[s[i]]++` تزيد عدّاد الحرف بواحد. وإن كان الحرف جديدًا يُنشأ بقيمة 0 ثم يصبح 1.",hint:"كلما ظهر الحرف نريد أن يزيد عدّاده.",
+       wrong:{"--":"هذا ينقص العدّاد، ونحن نريد أن يزيد مع كل ظهور.","= 1":"هذا يجعل العدد 1 دائمًا ولو تكرر الحرف، فيضيع العدّ."}},
+    3:{ans:["first"],ok:"`first` هو المفتاح، أي الحرف نفسه.",hint:"أولًا نطبع الحرف، وهو المفتاح.",
+       wrong:{second:"`second` هو القيمة، أي العدد. المطلوب هنا الحرف أولًا.",key:"لا يوجد في map شيء اسمه `key`. المفتاح اسمه `first`."}},
+    4:{ans:["second"],ok:"`second` هو القيمة، أي عدد مرات ظهور الحرف.",hint:"بعد الحرف نطبع عدده، وهو القيمة.",
+       wrong:{first:"`first` هو الحرف، وقد طبعناه قبل. نحتاج الآن عدده.",value:"لا يوجد في map شيء اسمه `value`. القيمة اسمها `second`."}}},
+   opts:["map","set","vector","++","--","= 1","first","second","key","value"],
+   quiz:{q:"ما مخرج البرنامج إذا كان المدخل:", input:"aab", opts:["a 2\nb 1","b 1\na 2","a 1\na 1\nb 1","a 2"], ans:0,
+     why:"map ترتب المفاتيح أبجديًا: a قبل b، وكل حرف يُطبع مرة واحدة مع عدده."}},
+
+ { title:"مذكرات توم", src:"Codeforces 855A",
+   text:"تُعطى أسماء n شخصًا بالترتيب. لكل اسم اطبع `YES` إذا ظهر هذا الاسم من قبل، و`NO` إذا كان يظهر لأول مرة.",
+   cons:["n من 1 إلى 100.","كل اسم حروفه إنجليزية صغيرة، وطوله من 1 إلى 100."],
+   ex:[["6\ntom\nlucius\nginny\nharry\nginny\nharry","NO\nNO\nNO\nNO\nYES\nYES"]],
+   code:[...INC,"int main() {","    int n;","    cin >> n;","    map<string, int> seen;","    for (int i = 0; i < n; i++) {","        string name;","        cin >> name;","        if (seen.{1}(name) == 1)","            cout << \"{2}\" << endl;","        else","            cout << \"{3}\" << endl;","        seen[{4}] = 1;","    }","    return 0;","}"],
+   blanks:{
+    1:{ans:["count"],ok:"`count` تسأل: هل الاسم موجود؟ وتعطي 1 أو 0، دون أن تُنشئه.",hint:"نريد أن نسأل هل الاسم موجود في map.",
+       wrong:{size:"`size` تعطي عدد كل الأسماء المحفوظة، ولا تخبرك عن اسم بعينه.",erase:"`erase` تحذف الاسم، ونحن نريد أن نسأل عنه فقط."}},
+    2:{ans:["YES"],ok:"`count` أعطت 1، فالاسم ظهر من قبل: YES.",hint:"هذا السطر يُنفَّذ عندما يكون الاسم موجودًا من قبل.",
+       wrong:{NO:"هذا السطر يُنفَّذ عندما يكون الاسم موجودًا من قبل. ماذا تطلب المسألة في هذه الحالة؟"}},
+    3:{ans:["NO"],ok:"الاسم جديد، فنطبع NO.",hint:"هذا السطر يُنفَّذ عندما يظهر الاسم أول مرة.",
+       wrong:{YES:"`else` تعني أن الاسم لم يظهر من قبل. ماذا تطلب المسألة في هذه الحالة؟"}},
+    4:{ans:["name"],ok:"نسجّل الاسم نفسه مفتاحًا، حتى نعرف لاحقًا أنه ظهر.",hint:"ما الذي نريد أن نتذكره للمرات القادمة؟",
+       wrong:{i:"`i` رقم الدورة وليس الاسم. المفتاح الذي نسأل عنه لاحقًا هو الاسم.",n:"`n` عدد الأسماء كلها، وليس الاسم الحالي."}}},
+   opts:["count","size","erase","YES","NO","name","i","n"],
+   quiz:{q:"ما مخرج البرنامج إذا كانت الأسماء بالترتيب:", input:"4\nali\nsara\nali\nali", opts:["NO\nNO\nYES\nYES","NO\nNO\nYES\nNO","YES\nYES\nNO\nNO","NO\nNO\nNO\nYES"], ans:0,
+     why:"ali وsara جديدان فيُطبع NO لكل منهما. ثم ali يظهر مرتين بعد أن سُجِّل، فيُطبع YES مرتين."}},
+
+ { title:"مباراة كرة القدم", src:"Codeforces 43A",
+   text:"لدينا قائمة بأسماء الفرق التي سجلت أهداف المباراة، اسم الفريق مرة مع كل هدف. اطبع اسم الفريق الفائز. المباراة لم تنته بالتعادل.",
+   cons:["n عدد الأهداف، من 1 إلى 100.","أسماء الفرق حروف إنجليزية كبيرة، وطول الاسم 10 أحرف على الأكثر.","في المباراة فريقان على الأكثر، ولا يوجد تعادل."],
+   ex:[["5\nA\nABA\nABA\nA\nA","A"]],
+   code:[...INC,"int main() {","    int n;","    cin >> n;","    map<{1}, int> goals;","    for (int i = 0; i < n; i++) {","        string team;","        cin >> team;","        goals[team]{2};","    }","    string winner;","    int best = 0;","    for (auto p : goals) {","        if (p.second > best) {","            best = p.{3};","            winner = p.{4};","        }","    }","    cout << winner;","    return 0;","}"],
+   blanks:{
+    1:{ans:["string"],ok:"المفتاح اسم الفريق، وهو نص `string`.",hint:"ما نوع المفتاح؟ اسم الفريق.",
+       wrong:{int:"المفتاح هنا اسم الفريق، وليس عددًا.",char:"اسم الفريق قد يكون أكثر من حرف، مثل ABA، فهو نص."}},
+    2:{ans:["++"],ok:"كل ظهور لاسم الفريق هدف، فنزيد عدّاد أهدافه بواحد.",hint:"كل سطر يعني هدفًا جديدًا لهذا الفريق.",
+       wrong:{"= 1":"هذا يجعل أهداف كل فريق 1 دائمًا، فلن نعرف الفائز.","--":"الهدف يزيد رصيد الفريق، لا ينقصه."}},
+    3:{ans:["second"],ok:"`best` يحفظ أكبر عدد أهداف، وعدد الأهداف هو القيمة `second`.",hint:"best يحفظ عدد الأهداف.",
+       wrong:{first:"`first` اسم الفريق، و`best` عدد. نحتاج عدد الأهداف."}},
+    4:{ans:["first"],ok:"`winner` يحفظ اسم الفريق، وهو المفتاح `first`.",hint:"winner يحفظ اسم الفريق.",
+       wrong:{second:"`second` عدد الأهداف، و`winner` نص. نحتاج اسم الفريق."}}},
+   opts:["string","int","char","++","= 1","--","first","second"],
+   quiz:{q:"ما مخرج البرنامج إذا كانت الأهداف بالترتيب:", input:"5\nB\nA\nB\nA\nB", opts:["B","A","AB","3"], ans:0,
+     why:"الفريق B سجّل 3 أهداف، وA سجّل هدفين، فالفائز B."}},
+
+ { title:"نظام التسجيل", src:"Codeforces 4C",
+   text:"موقع جديد يسجّل المستخدمين. إذا كان الاسم جديدًا يُقبل ويُطبع `OK`. وإذا كان مستخدمًا من قبل يُقترح الاسم ومعه رقم: name1 ثم name2 وهكذا.",
+   cons:["n عدد الطلبات، من 1 إلى 100000.","كل اسم حروفه إنجليزية صغيرة، وطوله 32 حرفًا على الأكثر."],
+   ex:[["4\nabacaba\nacaba\nabacaba\nacab","OK\nOK\nabacaba1\nOK"]],
+   code:[...INC,"int main() {","    int n;","    cin >> n;","    map<string, int> cnt;","    for (int i = 0; i < n; i++) {","        string name;","        cin >> name;","        if (cnt[name] == {1})","            cout << \"OK\" << endl;","        else","            cout << name << cnt[{2}] << endl;","        cnt[name]{3};","    }","    return 0;","}"],
+   blanks:{
+    1:{ans:["0"],ok:"الاسم الجديد لا يوجد في map، فقراءته بـ `[]` تُنشئه بقيمة 0. إذن القيمة 0 تعني أنه جديد.",hint:"ما قيمة المفتاح الجديد تلقائيًا؟",
+       wrong:{"1":"الاسم الجديد قيمته 0 تلقائيًا، لا 1."}},
+    2:{ans:["name"],ok:"نطبع الاسم ومعه عدد مرات تسجيله من قبل.",hint:"الرقم بجانب الاسم هو عدد مرات ظهور هذا الاسم.",
+       wrong:{i:"`i` رقم الطلب، والمطلوب رقم تكرار هذا الاسم بعينه."}},
+    3:{ans:["++"],ok:"بعد كل طلب نزيد عدّاد الاسم، فيأخذ الطلب القادم الرقم التالي.",hint:"الطلب القادم بنفس الاسم يحتاج رقمًا أكبر.",
+       wrong:{"= 0":"هذا يعيد العدّاد إلى 0، فيُقبل الاسم المكرر وكأنه جديد.","--":"إنقاص العدّاد يعيد الأرقام نفسها ويكسر التسجيل."}}},
+   opts:["0","1","name","i","++","--","= 0"],
+   quiz:{q:"ما مخرج البرنامج إذا كانت الطلبات:", input:"3\nsami\nsami\nsami", opts:["OK\nsami1\nsami2","OK\nsami1\nsami1","OK\nOK\nOK","sami1\nsami2\nsami3"], ans:0,
+     why:"أول sami جديد فـ OK، ثم يصبح عدّاده 1 فيُطبع sami1، ثم يصبح 2 فيُطبع sami2."}},
+
+ { title:"مجموع عددين", src:"CSES 1640 · من مسائل موهبة",
+   text:"لديك n عددًا وعدد هدف x. أوجد موقعين مختلفين مجموع العددين فيهما يساوي x، واطبعهما. إذا لم يوجد حل اطبع `IMPOSSIBLE`.",
+   cons:["n من 1 إلى 200000.","x وكل عدد من 1 إلى 1000000000.","المواقع تبدأ من 1."],
+   ex:[["4 8\n2 7 5 1","2 4"]],
+   code:["#include <iostream>","#include <map>","using namespace std;","","int main() {","    int n, x;","    cin >> n >> x;","    map<int, int> pos;","    for (int i = 1; i <= n; i++) {","        int a;","        cin >> a;","        if (pos.{1}(x - a) == 1) {","            cout << pos[{2}] << \" \" << i;","            return 0;","        }","        pos[{3}] = {4};","    }","    cout << \"IMPOSSIBLE\";","    return 0;","}"],
+   blanks:{
+    1:{ans:["count"],ok:"نسأل: هل المكمّل `x - a` ظهر قبل الآن؟",hint:"نريد أن نسأل هل عدد معيّن موجود.",
+       wrong:{size:"`size` عدد كل الأعداد المحفوظة، لا يخبرك عن المكمّل."}},
+    2:{ans:["x - a"],ok:"نطبع موقع المكمّل الذي وجدناه، ثم الموقع الحالي `i`.",hint:"نريد موقع العدد الذي يكمّل a إلى x.",
+       wrong:{a:"`a` هو العدد الحالي، وموقعه `i`. نحتاج موقع المكمّل.",x:"`x` هو الهدف وليس عددًا في القائمة."}},
+    3:{ans:["a"],ok:"نحفظ العدد الحالي مفتاحًا، لعله يكون مكمّلًا لعدد يأتي بعده.",hint:"المفتاح هو العدد الذي قرأناه الآن.",
+       wrong:{"x - a":"نحفظ العدد نفسه لا مكمّله، لأننا سنسأل عنه لاحقًا بـ count."}},
+    4:{ans:["i"],ok:"القيمة هي موقع العدد `i`، لأن المطلوب طباعة المواقع.",hint:"ما المعلومة التي نحتاجها عن العدد عند طباعة الجواب؟",
+       wrong:{n:"`n` عدد كل الأعداد، والمطلوب موقع هذا العدد بالذات."}}},
+   opts:["count","size","x - a","a","x","i","n"],
+   quiz:{q:"ما مخرج البرنامج إذا كان المدخل:", input:"3 6\n1 3 3", opts:["2 3","IMPOSSIBLE","1 2","3 3"], ans:0,
+     why:"عند الموقع 3 نقرأ 3 ونبحث عن 6 − 3 = 3، فنجده محفوظًا في الموقع 2. المخرج 2 3."}}
+];
+
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = t => esc(t).replace(/`([^`]+)`/g, '<code dir="ltr">$1</code>');
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fresh = p => ({ filled:{}, used:new Set(), mistakes:0, log:[], order:shuffle(p.opts.map((_, i) => i)), codeDone:false, done:false,
+  quiz:null, pts:0, best:0, t0:0, t1:0, pdf:null, pst:'', pmsg:'' });
+const S = P.map(fresh);
+let cur = 0, sel = null, NAME = '', streak = 0, DL = null, MUTE = false;
+try { MUTE = localStorage.getItem('maplab-mute') === '1'; } catch (_) {}
+try { if (window.claude && claude.use) claude.use('downloads').then(x => { DL = x; }).catch(() => {}); } catch (_) {}
+const total = () => S.reduce((a, s) => a + s.pts, 0);
+const starsOf = s => s.mistakes === 0 ? 3 : s.mistakes <= 2 ? 2 : 1;
+const rank = n => n >= 450 ? 'بطل الخرائط' : n >= 250 ? 'محترف map' : n >= 100 ? 'مستكشف' : 'مبتدئ';
+
+/* ---------- sound ---------- */
+let AC = null;
+function tone(seq){
+  if (MUTE) return;
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { return; }
+  let t = AC.currentTime;
+  seq.forEach(([f, d, type]) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = type || 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.18, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .02); t += d * .85; });
+}
+const sOk = () => tone([[660, .12], [880, .16]]), sBad = () => tone([[180, .22, 'square']]), sWin = () => tone([[523, .14], [659, .14], [784, .14], [1047, .3]]);
+
+/* ---------- confetti ---------- */
+function confetti(){
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = $("fx"), x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
+  const cols = ['#d6127e', '#bfe3ee', '#a8551b', '#2f9e64', '#e0a100'];
+  const ps = Array.from({length:140}, () => ({ x:innerWidth / 2 + (Math.random() - .5) * 200, y:innerHeight * .35, vx:(Math.random() - .5) * 14, vy:-Math.random() * 13 - 4,
+    s:4 + Math.random() * 6, r:Math.random() * 6, c:cols[Math.floor(Math.random() * cols.length)] }));
+  let n = 0;
+  (function f(){ x.clearRect(0, 0, c.width, c.height);
+    ps.forEach(p => { p.vy += .35; p.x += p.vx; p.y += p.vy; p.r += .2; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+    if (++n < 110) requestAnimationFrame(f); else x.clearRect(0, 0, c.width, c.height); })();
+}
+
+/* ---------- rendering ---------- */
+function hl(t){
+  let h = esc(t);
+  if (/^\s*#/.test(t)) return '<span class="pp">' + h + '</span>';
+  h = h.replace(/(&quot;[^&]*?&quot;)/g, '<span class="str">$1</span>');
+  return h.replace(/\b(int|char|string|for|if|else|return|using|namespace|map|auto|cin|cout|endl)\b/g, '<span class="kw">$1</span>');
+}
+function renderHud(){
+  const n = total(), st = S.reduce((a, s) => a + (s.done ? starsOf(s) : 0), 0), d = S.filter(s => s.done).length;
+  $("hud").innerHTML = (NAME ? `<span class="pill">${esc(NAME)}</span><button class="lk" id="chg" type="button">تغيير الاسم</button>` : '') +
+    `<span class="pill">النقاط <b id="score">${n}</b></span><span class="pill">النجوم <b>${st}</b> من 15</span><span class="pill">اللقب: ${esc(rank(n))}</span>` +
+    `<button class="lk" id="mute" type="button">${MUTE ? 'تشغيل الصوت' : 'كتم الصوت'}</button>` +
+    `<button class="btn" id="all" type="button"${d ? '' : ' disabled'} style="min-height:38px">تقرير كل المحطات (${d})</button>`;
+}
+function renderRoute(){
+  const xs = [920, 720, 520, 320, 120], ys = [70, 40, 80, 45, 75];
+  let d = `M${xs[0]} ${ys[0]}`; for (let i = 1; i < 5; i++){ const mx = (xs[i - 1] + xs[i]) / 2; d += ` C${mx} ${ys[i - 1]} ${mx} ${ys[i]} ${xs[i]} ${ys[i]}`; }
+  let h = `<path d="M0 132 Q250 112 500 128 T1000 120" fill="none" stroke="#a8551b" stroke-opacity=".35" stroke-width="1.5"/><path d="M0 144 Q260 126 520 142 T1000 134" fill="none" stroke="#a8551b" stroke-opacity=".25" stroke-width="1.5"/>`;
+  h += `<path d="${d}" fill="none" stroke="#d6127e" stroke-width="3" stroke-dasharray="8 8" stroke-linecap="round"/>`;
+  P.forEach((p, i) => { const s = S[i], on = i === cur, x = xs[i], y = ys[i];
+    const fill = s.done ? "#d6127e" : on ? "var(--bg)" : "var(--card)", ink = s.done ? "#fff" : "var(--ink)";
+    const st = s.done ? '★'.repeat(starsOf(s)) + '☆'.repeat(3 - starsOf(s)) : on ? 'أنت هنا' : '';
+    h += `<g class="pin" data-i="${i}" tabindex="0" role="button" aria-label="المحطة ${i + 1}: ${esc(p.title)}">
+      <circle class="ring" cx="${x}" cy="${y}" r="${on ? 24 : 20}" fill="${fill}" stroke="var(--ink)" stroke-width="${on ? 3 : 2}"/>
+      <text x="${x}" y="${y + 6}" text-anchor="middle" font-size="18" font-weight="700" fill="${ink}" font-family="Readex Pro,sans-serif">${i + 1}</text>
+      <text x="${x}" y="${y + 44}" text-anchor="middle" font-size="15" font-weight="600" fill="var(--ink)" font-family="IBM Plex Sans Arabic,sans-serif">${esc(p.title)}</text>
+      <text x="${x}" y="${y - 30}" text-anchor="middle" font-size="${s.done ? 16 : 12}" fill="${s.done ? '#c98a00' : 'var(--ink)'}">${st}</text></g>`; });
+  $("route").innerHTML = h;
+}
+function renderProb(){
+  const p = P[cur];
+  $("prob").innerHTML = `<h2>المحطة ${cur + 1}: ${esc(p.title)}</h2><div class="src" dir="auto">${esc(p.src)}</div>
+    <p>${fmt(p.text)}</p><h3>القيود</h3><ul>${p.cons.map(c => `<li>${fmt(c)}</li>`).join('')}</ul>
+    <h3>مثال</h3><table><thead><tr><th>المدخل</th><th>المخرج</th></tr></thead><tbody>
+    ${p.ex.map(e => `<tr><td><pre dir="ltr">${esc(e[0])}</pre></td><td><pre dir="ltr">${esc(e[1])}</pre></td></tr>`).join('')}</tbody></table>`;
+  $("fname").textContent = `station${cur + 1}.cpp`;
+}
+function renderCode(){
+  const p = P[cur], s = S[cur];
+  $("code").innerHTML = p.code.map(line => line.split(/\{(\d)\}/).map((part, k) => {
+    if (k % 2 === 0) return hl(part);
+    const f = s.filled[part];
+    return f ? `<span class="slot fill" data-b="${part}">${esc(f)}</span>`
+             : `<button class="slot${sel !== null ? ' armed' : ''}" data-b="${part}" aria-label="الفراغ ${part}">(${part})</button>`;
+  }).join('')).join('\n');
+}
+function renderChips(){
+  const p = P[cur], s = S[cur];
+  $("chips").innerHTML = s.codeDone ? '<span style="color:var(--soft)">اكتمل الكود.</span>' :
+    s.order.map(i => `<button class="chip${s.used.has(i) ? ' used' : ''}${sel === i ? ' sel' : ''}" data-o="${i}" dir="ltr">${esc(p.opts[i])}</button>`).join('');
+}
+function renderMeter(){
+  const p = P[cur], s = S[cur], tot = Object.keys(p.blanks).length, n = Object.keys(s.filled).length;
+  $("cnt").textContent = `أكملت ${n} من ${tot}`;
+  $("barI").style.width = (n / tot * 100) + '%';
+  $("combo").textContent = streak >= 3 ? `سلسلة ×${streak}` : '';
+}
+function renderLog(){
+  $("log").innerHTML = S[cur].log.slice(0, 5).map(l => `<li><b class="${l.ok ? 'y' : 'n'}">${l.ok ? '✓' : '✗'}</b><span>الفراغ (${l.b}): <code dir="ltr">${esc(l.t)}</code></span></li>`).join('');
+}
+function feedback(kind, title, msg, pts){
+  const ic = kind === 'ok' ? '✓' : kind === 'bad' ? '✗' : 'i';
+  $("fb").className = 'fb ' + kind;
+  $("fb").innerHTML = `<div class="t"><span class="ic">${ic}</span>${esc(title)}${pts ? `<span class="pts" dir="ltr">${esc(pts)}</span>` : ''}</div><p>${fmt(msg)}</p>`;
+}
+function renderQuiz(){
+  const p = P[cur], s = S[cur], q = $("quiz");
+  if (!s.codeDone){ q.className = 'quiz'; q.innerHTML = ''; return; }
+  q.className = 'quiz show';
+  const a = s.quiz;
+  q.innerHTML = `<h3>سؤال المكافأة: توقّع المخرج (+20)</h3><p>${esc(p.quiz.q)}</p><pre>${esc(p.quiz.input)}</pre>
+    <div class="qopts">${p.quiz.opts.map((o, i) => `<button class="qopt${a ? (i === p.quiz.ans ? ' right' : i === a.pick ? ' wrong' : '') : ''}" data-q="${i}"${a ? ' disabled' : ''}>${esc(o)}</button>`).join('')}</div>
+    ${a ? `<p style="margin:10px 0 0"><b>${a.ok ? 'توقّع صحيح، +20.' : 'ليس هذا المخرج.'}</b> ${esc(p.quiz.why)}</p>` : ''}`;
+}
+function renderDone(){
+  const p = P[cur], s = S[cur], d = $("done");
+  if (!s.done){ d.className = 'done'; d.innerHTML = ''; return; }
+  const last = cur === P.length - 1, k = starsOf(s);
+  d.className = 'done show';
+  d.innerHTML = `<h3>وصلت إلى نهاية المحطة ${cur + 1}</h3>
+    <div class="stars" aria-label="${k} من 3 نجوم">${'★'.repeat(k)}<span class="off">${'★'.repeat(3 - k)}</span></div>
+    <p>نقاط المحطة: <b>${s.pts}</b> · المحاولات الخاطئة: <b>${s.mistakes}</b> · المدة: <b>${esc(fmtDur(s.t1 - s.t0))}</b></p>
+    <div class="row"><button class="btn" id="rep"${s.pst === 'busy' ? ' disabled' : ''}>${s.pst === 'busy' ? 'جارٍ تجهيز التقرير…' : s.pst === 'fail' ? 'طباعة التقرير' : 'تحميل تقرير PDF'}</button>${last ? '' : '<button class="btn alt" id="next">المحطة التالية</button>'}<button class="btn alt" id="again">أعد المحطة</button></div>
+    <div class="repst" id="repst">${esc(s.pmsg || '')}</div>`;
+}
+function render(){ renderHud(); renderRoute(); renderProb(); renderCode(); renderChips(); renderMeter(); renderLog(); renderQuiz(); renderDone(); }
+
+/* ---------- game logic ---------- */
+function bumpScore(){ const el = $("score"); if (el){ el.animate && el.animate([{ transform:'scale(1.4)' }, { transform:'scale(1)' }], { duration:300 }); } }
+function place(o, b){
+  const p = P[cur], s = S[cur], bl = p.blanks[b], t = p.opts[o];
+  if (s.codeDone || s.filled[b] || s.used.has(o)) return;
+  sel = null;
+  if (bl.ans.includes(t)){
+    streak++; const bonus = streak >= 3 ? 5 : 0, g = 10 + bonus;
+    s.pts += g; s.filled[b] = t; s.used.add(o); s.log.unshift({ ok:true, b, t });
+    feedback('ok', bonus ? `صحيح، سلسلة ×${streak}` : 'صحيح', bl.ok, `+${g}`); sOk();
+    if (Object.keys(s.filled).length === Object.keys(p.blanks).length) s.codeDone = true;
+    render(); bumpScore();
+  } else {
+    streak = 0; s.mistakes++; s.pts = Math.max(0, s.pts - 3);
+    const other = Object.keys(p.blanks).some(k => k !== b && !s.filled[k] && p.blanks[k].ans.includes(t));
+    let msg = bl.wrong[t] || ('ليس هذا مكانه. ' + bl.hint);
+    if (other) msg += ' لكن هذه القطعة صحيحة في فراغ آخر، فجرّبها هناك.';
+    s.log.unshift({ ok:false, b, t, msg });
+    feedback('bad', `خطأ في الفراغ (${b})`, msg, '−3'); sBad();
+    renderHud(); renderCode(); renderChips(); renderMeter(); renderLog();
+    const z = document.querySelector(`.slot[data-b="${b}"]`);
+    if (z){ z.classList.add('badx'); setTimeout(() => z.classList.remove('badx'), 700); }
+  }
+}
+function answerQuiz(i){
+  const p = P[cur], s = S[cur]; if (!s.codeDone || s.quiz) return;
+  const ok = i === p.quiz.ans; s.quiz = { pick:i, ok };
+  if (ok){ s.pts += 20; feedback('ok', 'توقّع صحيح', p.quiz.why, '+20'); }
+  else feedback('bad', 'توقّع غير صحيح', p.quiz.why, '+0');
+  s.pts += starsOf(s) * 10; s.done = true; s.t1 = Date.now();
+  render(); sWin(); confetti(); bumpScore();
+  prepare(cur);
+}
+function select(o){
+  sel = sel === o ? null : o;
+  renderChips(); renderCode();
+  if (sel !== null) feedback('info', 'اخترت ' + P[cur].opts[o], 'اضغط الآن الفراغ الذي تراه مناسبًا لها.');
+}
+function go(i){ cur = i; sel = null; if (NAME && !S[i].t0) S[i].t0 = Date.now();
+  feedback('info', 'ابدأ المحطة ' + (i + 1), 'اسحب قطعة من الصندوق إلى أحد الفراغات المرقّمة في الكود.'); render(); }
+setInterval(() => { const s = S[cur]; $("clock").textContent = s.t0 ? '⏱ ' + fmtDur((s.done ? s.t1 : Date.now()) - s.t0) : ''; }, 1000);
+
+/* drag with pointer events: mouse and touch */
+let drag = null, ghost = null, hov = null;
+const zoneAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest('button.slot'); };
+$("chips").addEventListener('pointerdown', e => {
+  const c = e.target.closest('.chip'); if (!c) return;
+  drag = { o:+c.dataset.o, x:e.clientX, y:e.clientY, moving:false };
+  try { c.setPointerCapture(e.pointerId); } catch (_) {}
+});
+document.addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (!drag.moving && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6){
+    drag.moving = true;
+    ghost = document.createElement('div'); ghost.className = 'ghost'; ghost.textContent = P[cur].opts[drag.o];
+    document.body.appendChild(ghost);
+  }
+  if (drag.moving){
+    e.preventDefault();
+    ghost.style.transform = `translate(${e.clientX - ghost.offsetWidth / 2}px, ${e.clientY - ghost.offsetHeight - 12}px)`;
+    const z = zoneAt(e.clientX, e.clientY);
+    if (hov !== z){ hov && hov.classList.remove('hover'); hov = z; hov && hov.classList.add('hover'); }
+  }
+});
+document.addEventListener('pointerup', e => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (ghost){ ghost.remove(); ghost = null; }
+  if (hov){ hov.classList.remove('hover'); hov = null; }
+  if (d.moving){ const z = zoneAt(e.clientX, e.clientY); if (z) place(d.o, z.dataset.b); }
+  else select(d.o);
+});
+document.addEventListener('pointercancel', () => { drag = null; if (ghost){ ghost.remove(); ghost = null; } });
+$("chips").addEventListener('click', e => { const c = e.target.closest('.chip'); if (c && e.detail === 0) select(+c.dataset.o); });
+$("code").addEventListener('click', e => {
+  const z = e.target.closest('button.slot'); if (!z) return;
+  if (sel === null) feedback('info', 'اختر قطعة أولًا', 'اضغط قطعة من الصندوق ثم اضغط الفراغ، أو اسحب القطعة مباشرة إلى الفراغ.');
+  else place(sel, z.dataset.b);
+});
+$("quiz").addEventListener('click', e => { const b = e.target.closest('.qopt'); if (b && !b.disabled) answerQuiz(+b.dataset.q); });
+$("route").addEventListener('click', e => { const g = e.target.closest('.pin'); if (g) go(+g.dataset.i); });
+$("route").addEventListener('keydown', e => { const g = e.target.closest('.pin'); if (g && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); go(+g.dataset.i); } });
+$("done").addEventListener('click', e => {
+  if (e.target.id === 'next') go(cur + 1);
+  if (e.target.id === 'again'){ S[cur] = fresh(P[cur]); streak = 0; go(cur); }
+  if (e.target.id === 'rep') saveReport(cur);
+});
+$("hud").addEventListener('click', e => {
+  if (e.target.id === 'chg') askName();
+  if (e.target.id === 'all') saveAll(e.target);
+  if (e.target.id === 'mute'){ MUTE = !MUTE; try { localStorage.setItem('maplab-mute', MUTE ? '1' : '0'); } catch (_) {} renderHud(); }
+});
+
+/* ---------- name ---------- */
+function askName(){
+  let saved = ''; try { saved = localStorage.getItem('maplab-name') || ''; } catch (_) {}
+  $("nm").value = NAME || saved; $("nmErr").textContent = '';
+  $("nameBox").hidden = false; setTimeout(() => $("nm").focus(), 50);
+}
+$("nameForm").addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $("nm").value.replace(/\s+/g, ' ').trim();
+  if (v.length < 3){ $("nmErr").textContent = 'اكتب اسمك، 3 أحرف على الأقل.'; $("nm").focus(); return; }
+  NAME = v; try { localStorage.setItem('maplab-name', v); } catch (_) {}
+  $("nameBox").hidden = true;
+  if (!S[cur].t0) S[cur].t0 = Date.now();
+  render();
+});
+
+/* ---------- report ---------- */
+const TIPS = {
+  set:"`set` تحفظ العنصر فقط، و`map` تحفظ معه قيمة مثل العدد أو الموقع.",
+  vector:"عندما تحتاج لكل عنصر قيمة مرتبطة به، استخدم `map`.",
+  "--":"العدّاد يزيد مع كل ظهور: `m[x]++`.",
+  "= 1":"`m[x] = 1` تجعل القيمة 1 دائمًا، أما العدّ فيحتاج `m[x]++`.",
+  "= 0":"لا تُعِد العدّاد إلى 0 داخل الحلقة.",
+  key:"المفتاح اسمه `first`، والقيمة اسمها `second`.", value:"المفتاح اسمه `first`، والقيمة اسمها `second`.",
+  first:"فرّق بين `first` (المفتاح) و`second` (القيمة).", second:"فرّق بين `first` (المفتاح) و`second` (القيمة).",
+  size:"`size()` عدد كل المفاتيح، و`count(k)` تسأل عن مفتاح واحد.", erase:"`erase` للحذف، وللسؤال استخدم `count`.",
+  YES:"اقرأ الشرط بدقة: `count` تعطي 1 عندما يكون موجودًا.", NO:"اقرأ الشرط بدقة: `count` تعطي 1 عندما يكون موجودًا.",
+  int:"اختر نوع المفتاح من القيود: الاسم `string`، والعدد `int`.", char:"اختر نوع المفتاح من القيود: الاسم `string`، والحرف `char`.",
+  "1":"المفتاح الجديد يُنشأ بقيمة 0 عند قراءته بـ `[]`.",
+  i:"فرّق بين عدّاد الحلقة `i` والقيمة التي تحتاجها.", n:"`n` عدد العناصر كلها، لا عنصر بعينه.",
+  a:"في البحث عن المكمّل: نسأل عن `x - a`، ونحفظ `a` مع موقعه.", x:"`x` الهدف، والمكمّل `x - a`.", "x - a":"نحفظ العدد `a` نفسه، ونسأل عن `x - a`."
+};
+function grade(m){
+  if (m === 0) return ['g0','ممتاز','أكملت الكود كله من المحاولة الأولى، وهذا يدل على أنك تفهم دور كل سطر في الحل.'];
+  if (m <= 2) return ['g1','جيد جدًا','أكملت الكود بأخطاء قليلة. راجع الفراغات التي أخطأت فيها في الجدول أدناه.'];
+  if (m <= 5) return ['g2','جيد','فهمت الفكرة العامة، لكن بعض الأوامر اختلطت عليك. اقرأ التغذية الراجعة لكل خطأ ثم أعد المحطة.'];
+  return ['g3','يحتاج إلى مراجعة','تكررت الأخطاء. راجع «مرجع map السريع» أسفل المختبر، ثم أعد المحطة.'];
+}
+const fmtDate = t => { try { return new Date(t).toLocaleString('ar-SA-u-ca-gregory-nu-latn', { dateStyle:'medium', timeStyle:'short' }); } catch (_) { return new Date(t).toLocaleString(); } };
+function fmtDur(ms){ const sec = Math.max(1, Math.round(ms / 1000)), m = Math.floor(sec / 60), r = sec % 60; return m ? `${m} دقيقة و${r} ثانية` : `${r} ثانية`; }
+const acc = i => { const n = Object.keys(P[i].blanks).length; return Math.round(n / (n + S[i].mistakes) * 100); };
+const head = sub => `<div class="hd"><div><h1>تقرير مختبر map</h1><div class="sub">${esc(sub)}</div></div><span class="tag">معلوماتية - 1</span></div>`;
+const foot = `<div class="ft"><b>المدرب: محمد مجممي</b>معلوماتية - 1</div>`;
+const starTxt = k => '★'.repeat(k) + '☆'.repeat(3 - k);
+function problemHTML(i, withHead){
+  const p = P[i], s = S[i], n = Object.keys(p.blanks).length, g = grade(s.mistakes), k = starsOf(s);
+  const wrongs = s.log.filter(l => !l.ok).slice().reverse();
+  const per = b => wrongs.filter(w => w.b === b).length;
+  const tips = [...new Set(wrongs.map(w => TIPS[w.t]).filter(Boolean))];
+  const code = p.code.map(line => line.split(/\{(\d)\}/).map((part, j) => j % 2 ? `<mark>${esc(s.filled[part] || '?')}</mark>` : esc(part)).join('')).join('\n');
+  return `<div class="rep">${head(withHead ? 'تقرير حل محطة' : 'تفاصيل المحطة ' + (i + 1))}
+    <div class="meta"><div><b>اسم الطالب:</b> ${esc(NAME)}</div><div><b>المحطة:</b> ${i + 1}. ${esc(p.title)}</div>
+      <div><b>تاريخ الحل:</b> ${esc(fmtDate(s.t1))}</div><div><b>مدة الحل:</b> ${esc(fmtDur(s.t1 - s.t0))}</div></div>
+    <div class="stats">
+      <div class="st"><span>كل المحاولات</span><b>${n + s.mistakes}</b></div>
+      <div class="st"><span>المحاولات الخاطئة</span><b>${s.mistakes}</b></div>
+      <div class="st"><span>الدقة</span><b>${acc(i)}%</b></div>
+      <div class="st"><span>النقاط</span><b>${s.pts}</b></div>
+      <div class="st"><span>النجوم</span><b class="stars" style="color:#c98a00">${starTxt(k)}</b></div></div>
+    <div class="grade ${g[0]}"><b>التقدير: ${g[1]}</b>${esc(g[2])}</div>
+    <h2>نتيجة كل فراغ</h2>
+    <table><thead><tr><th style="width:64px">الفراغ</th><th style="width:120px">الإجابة الصحيحة</th><th style="width:70px">أخطاء</th><th>لماذا هي الصحيحة</th></tr></thead><tbody>
+      ${Object.keys(p.blanks).map(b => `<tr><td class="c">(${b})</td><td class="c"><code>${esc(p.blanks[b].ans[0])}</code></td><td class="c${per(b) ? ' wr' : ''}">${per(b)}</td><td>${fmt(p.blanks[b].ok)}</td></tr>`).join('')}
+    </tbody></table>
+    <h2>سؤال توقّع المخرج</h2>
+    <p>${s.quiz ? (s.quiz.ok ? '<span class="none">توقّع صحيح (+20).</span>' : `<span class="wr">توقّع غير صحيح.</span> اختار الطالب: <code>${esc(p.quiz.opts[s.quiz.pick].replace(/\n/g, ' ⏎ '))}</code>`) : '—'} ${esc(p.quiz.why)}</p>
+    <h2>الأخطاء والتغذية الراجعة</h2>
+    ${wrongs.length ? wrongs.map((w, j) => `<div class="li"><span class="n">${j + 1}</span><div><b>في الفراغ (${esc(w.b)}) اختار <code>${esc(w.t)}</code></b><div class="msg">${fmt(w.msg)}</div></div></div>`).join('') : '<p class="none">لا توجد أخطاء في هذه المحطة.</p>'}
+    ${tips.length ? `<h2>ما الذي تراجعه</h2>${tips.map(t => `<div class="li"><span class="n dot"></span><div>${fmt(t)}</div></div>`).join('')}` : ''}
+    <h2>الكود بعد الإكمال</h2><pre>${code}</pre>${foot}</div>`;
+}
+function summaryHTML(idx){
+  const tm = idx.reduce((a, i) => a + S[i].mistakes, 0), tb = idx.reduce((a, i) => a + Object.keys(P[i].blanks).length, 0);
+  const pts = idx.reduce((a, i) => a + S[i].pts, 0), st = idx.reduce((a, i) => a + starsOf(S[i]), 0), g = grade(Math.round(tm / idx.length));
+  return `<div class="rep">${head('تقرير شامل للمحطات المكتملة')}
+    <div class="meta"><div><b>اسم الطالب:</b> ${esc(NAME)}</div><div><b>تاريخ التقرير:</b> ${esc(fmtDate(Date.now()))}</div>
+      <div><b>المحطات المكتملة:</b> ${idx.length} من ${P.length}</div><div><b>اللقب:</b> ${esc(rank(total()))}</div></div>
+    <div class="stats">
+      <div class="st"><span>المحطات</span><b>${idx.length}</b></div>
+      <div class="st"><span>المحاولات الخاطئة</span><b>${tm}</b></div>
+      <div class="st"><span>الدقة</span><b>${Math.round(tb / (tb + tm) * 100)}%</b></div>
+      <div class="st"><span>النقاط</span><b>${pts}</b></div>
+      <div class="st"><span>النجوم</span><b>${st} من ${idx.length * 3}</b></div></div>
+    <div class="grade ${g[0]}"><b>التقدير العام: ${g[1]}</b>${esc(g[2])}</div>
+    <h2>ملخص المحطات</h2>
+    <table><thead><tr><th>المحطة</th><th>الأخطاء</th><th>الدقة</th><th>توقّع المخرج</th><th>النقاط</th><th>النجوم</th><th>المدة</th></tr></thead><tbody>
+      ${idx.map(i => `<tr><td>${i + 1}. ${esc(P[i].title)}</td><td class="c${S[i].mistakes ? ' wr' : ''}">${S[i].mistakes}</td><td class="c">${acc(i)}%</td><td class="c">${S[i].quiz && S[i].quiz.ok ? 'صحيح' : 'خطأ'}</td><td class="c">${S[i].pts}</td><td class="c" style="color:#c98a00">${starTxt(starsOf(S[i]))}</td><td class="c">${esc(fmtDur(S[i].t1 - S[i].t0))}</td></tr>`).join('')}
+    </tbody></table>
+    <p style="margin-top:12px">تفاصيل كل محطة في الصفحات التالية.</p>${foot}</div>`;
+}
+function cutAt(cv, y0, maxH, marks){
+  const lim = y0 + maxH; if (lim >= cv.height) return cv.height;
+  const ok = marks.filter(m => m > y0 + maxH * 0.45 && m <= lim);
+  if (ok.length) return Math.max(...ok);
+  return lim;
+}
+async function makePdf(idx){
+  if (!window.html2canvas || !window.jspdf) throw new Error('nolib');
+  const pdf = new window.jspdf.jsPDF({ unit:'pt', format:'a4' });
+  const PW = pdf.internal.pageSize.getWidth(), PH = pdf.internal.pageSize.getHeight();
+  const blocks = idx.length > 1 ? [summaryHTML(idx), ...idx.map(i => problemHTML(i, false))] : [problemHTML(idx[0], true)];
+  let first = true;
+  try { await document.fonts.ready; } catch (_) {}
+  for (const html of blocks){
+    $("stage").innerHTML = html;
+    const root = $("stage").firstElementChild, top0 = root.getBoundingClientRect().top;
+    const kids = [...root.children], marks = [];
+    kids.forEach((el, j) => { if (j && kids[j - 1].tagName !== 'H2') marks.push(el.getBoundingClientRect().top - top0); });
+    root.querySelectorAll('tbody tr, .li').forEach(el => marks.push(el.getBoundingClientRect().top - top0));
+    const cv = await html2canvas(root, { scale:2, backgroundColor:'#ffffff', logging:false });
+    const k = cv.width / PW, TOP = 30;
+    for (let y = 0; y < cv.height;){
+      const off = y ? TOP : 0, pageH = Math.floor((PH - off - (y ? 10 : 0)) * k);
+      const y2 = cutAt(cv, y, pageH, marks.map(m => Math.round(m * 2) - 6)), h = y2 - y;
+      const c = document.createElement('canvas'); c.width = cv.width; c.height = h;
+      const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, h); cx.drawImage(cv, 0, y, cv.width, h, 0, 0, cv.width, h);
+      if (!first) pdf.addPage(); first = false;
+      pdf.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', 0, off, PW, h / k);
+      y = y2;
+    }
+  }
+  $("stage").innerHTML = '';
+  return pdf.output('blob');
+}
+const fileName = t => `تقرير ${NAME} - ${t}.pdf`.replace(/[\\/:*?"<>|]+/g, ' ');
+async function saveBlob(blob, name){
+  if (DL){
+    try { await DL.save({ filename:name, data:blob }); return 'تم حفظ التقرير.'; }
+    catch (e){ if (e && e.code === 'declined') return 'لم يُحفظ التقرير لأنك ألغيت الحفظ. اضغط الزر مرة أخرى متى أردت.'; if (e && e.code === 'rate_limited') return 'انتظر لحظة ثم اضغط الزر مرة أخرى.'; }
+  }
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return 'تم تنزيل التقرير. ستجده في مجلد التنزيلات.';
+}
+function printFallback(idx){
+  $("printArea").innerHTML = idx.length > 1 ? [summaryHTML(idx), ...idx.map(i => problemHTML(i, false))].join('') : problemHTML(idx[0], true);
+  document.body.classList.add('printing');
+  try { window.print(); } catch (_) {}
+  setTimeout(() => { document.body.classList.remove('printing'); $("printArea").innerHTML = ''; }, 800);
+}
+async function prepare(i){
+  const s = S[i]; s.pst = 'busy'; s.pmsg = ''; if (i === cur) renderDone();
+  try { s.pdf = await makePdf([i]); s.pst = 'ready'; s.pmsg = 'التقرير جاهز. اضغط «تحميل تقرير PDF» لحفظه.'; }
+  catch (e){ s.pst = 'fail'; s.pmsg = 'تعذّر إنشاء ملف PDF، وغالبًا السبب أن الجهاز غير متصل بالإنترنت. اضغط «طباعة التقرير» واختر «حفظ بصيغة PDF».'; }
+  if (i === cur) renderDone();
+}
+async function saveReport(i){
+  const s = S[i];
+  if (s.pst === 'fail'){ printFallback([i]); return; }
+  if (s.pst !== 'ready') return;
+  s.pmsg = await saveBlob(s.pdf, fileName(P[i].title)); if (i === cur) $("repst").textContent = s.pmsg;
+}
+async function saveAll(btn){
+  const idx = S.map((x, i) => x.done ? i : -1).filter(i => i >= 0); if (!idx.length) return;
+  const old = btn.textContent; btn.disabled = true; btn.textContent = 'جارٍ تجهيز التقرير…';
+  try { const b = await makePdf(idx); await saveBlob(b, fileName('كل المحطات')); }
+  catch (e){ printFallback(idx); }
+  btn.disabled = false; btn.textContent = old;
+}
+askName();
+go(0);
+}
+</script>
+</body>
+</html>
